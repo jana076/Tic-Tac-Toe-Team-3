@@ -1,4 +1,4 @@
-# Tic-Tac-Toe (X-O) Game — C++ OOP (Project 5)
+# Tic-Tac-Toe (X-O) Game - C++ OOP (Project 5)
 
 A Tic-Tac-Toe (X-O) game written in *C++* using Object-Oriented Programming concepts (**Abstract Classes, Inheritance, Polymorphism, Encapsulation, Recursion/Minimax, and Manual Dynamic Memory Management**).
 
