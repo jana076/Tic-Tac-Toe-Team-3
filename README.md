@@ -33,7 +33,7 @@ All source code is kept in a **single file** (`tictactoe.cpp`) using only the C+
 
 ---
 
-## ⚙️ Build & Run
+## Build & Run
 
 ### 1. Compile and Run the Game
 ```bash
