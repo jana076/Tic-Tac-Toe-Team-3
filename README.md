@@ -27,9 +27,9 @@ All source code is kept in a **single file** (`tictactoe.cpp`) using only the C+
 | Role | Member | Responsibility |
 | :--- | :--- | :--- |
 | **Team Leader** | Jana Mohamed Mahmoud | `Game` class, core loop, memory management & integration |
-| **Mariam** | | `Board` class & display formatting |
-| **Saif** | | `Player`, `HumanPlayer` & input validation |
-| **Ethar** | | `AIPlayer` (Easy & Minimax) & `RUN_TESTS` verification |
+| **Member** | Mariam | `Board` class & display formatting |
+| **Member** | Saif | `Player`, `HumanPlayer` & input validation |
+| **Member** | Ethar | `AIPlayer` (Easy & Minimax) & `RUN_TESTS` verification |
 
 ---
 
