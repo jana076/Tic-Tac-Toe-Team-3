@@ -84,8 +84,27 @@ public:
     void getMove(int& row, int& col) override {
         // TODO: read line with getline, parse 2 ints with istringstream
         // convert 1-based to 0-based; set -1, -1 on invalid input or EOF
-        row = -1;
-        col = -1;
+
+        string line;
+        
+        if(!getline(cin, line)) {
+            row = -1;
+            col = -1;
+            return;
+        }
+        
+        istringstream iss(line);
+
+        if(!(iss>>row>>col)) {
+            row = -1;
+            col = -1;
+            return;
+        }
+        
+
+        // Converted to 0-based indexing
+        row -= 1;
+        col-=1;
     }
 };
 
