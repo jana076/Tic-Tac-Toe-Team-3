@@ -94,8 +94,9 @@ public:
         }
         
         istringstream iss(line);
+        string extra;
 
-        if(!(iss>>row>>col)) {
+        if (!(iss >> row >> col) || (iss >> extra)) {
             row = -1;
             col = -1;
             return;
