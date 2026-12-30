@@ -175,64 +175,215 @@ private:
         winner = nullptr;
     }
 
-    void playRound() {
-        // TODO: reset, loop (display -> move -> checkGameEnd -> switchPlayer), displayResult
-    }
-
-public:
-    Game() : player1(nullptr), player2(nullptr), currentPlayer(nullptr),
-        winner(nullptr), exitRequested(false) {
-        srand(static_cast<unsigned int>(time(nullptr)));
-    }
-
-    ~Game() {
-        deletePlayers();
-    }
-
-    Game(const Game&) = delete;
-    Game& operator=(const Game&) = delete;
-
-    void start() {
-        // TODO: loop showMenu -> playRound -> ask "Play again? (y/n): "
-    }
-
-    void showMenu() {
-        // TODO: print menu, validate 1-4, call setupPvP/setupPvC or set exitRequested
-    }
-
-    void setupPvP() {
-        // TODO: deletePlayers(), read names (defaults: "Player 1", "Player 2")
-    }
-
-    void setupPvC(Difficulty difficulty) {
-        // TODO: deletePlayers(), read name (default: "Player 1"), create Human & AI
-    }
-
     void switchPlayer() {
-        // TODO: switch currentPlayer between player1 and player2
-    }
-
-    void handleHumanMove(Player* player) {
-        // TODO (Ethar): loop until valid move or EOF
-    }
-
-    void handleAIMove(AIPlayer* aiPlayer) {
-        // TODO (Saif): get AI move, place it, print message
+        if (currentPlayer == player1) {
+            currentPlayer = player2;
+        }
+        else {
+            currentPlayer = player1;
+        }
     }
 
     bool checkGameEnd() {
-        // TODO: check win BEFORE isFull()
+        if (board.checkWin(currentPlayer->getSymbol())) {
+            winner = currentPlayer;
+            return true;
+        }
+        if (board.isFull()) {
+            winner = nullptr;
+            return true;
+        }
         return false;
     }
 
     void displayResult() const {
-        // TODO: print win or draw message
+        if (winner != nullptr) {
+            cout << "\nCongratulations, " << winner->getName()
+                << " (" << winner->getSymbol() << ") wins!\n";
+        }
+        else {
+            cout << "\nIt's a draw!\n";
+        }
+    }
+
+    void handleHumanMove(Player* player) {
+        int row = -1;
+        int col = -1;
+        while (true) {
+            cout << player->getName() << " (" << player->getSymbol()
+                << "), enter row and column (1-3): ";
+            player->getMove(row, col);
+
+            if (cin.eof()) {
+                exitRequested = true;
+                return;
+            }
+            if (row < 0 || row >= board.getSize() || col < 0 || col >= board.getSize()) {
+                cout << "Invalid input. Please enter two numbers between 1 and 3.\n";
+                continue;
+            }
+            if (!board.isValidMove(row, col)) {
+                cout << "That cell is already taken. Try again.\n";
+                continue;
+            }
+            board.makeMove(row, col, player->getSymbol());
+            return;
+        }
+    }
+    void handleAIMove(AIPlayer* aiPlayer) {
+        int row = -1;
+        int col = -1;
+
+        if (aiPlayer->getDifficulty() == EASY) {
+            aiPlayer->getRandomMove(board, row, col);
+        }
+        else {
+            aiPlayer->getBestMove(board, row, col);
+        }
+
+        if (row != -1 && col != -1) {
+            board.makeMove(row, col, aiPlayer->getSymbol());
+            cout << aiPlayer->getName() << " (" << aiPlayer->getSymbol()
+                << ") plays row " << (row + 1)
+                << ", column " << (col + 1) << "\n";
+        }
+    }
+    void setupPvP() {
+        deletePlayers();
+        string name1, name2;
+
+        cout << "Enter Player 1 name (X): ";
+        getline(cin, name1);
+        if (name1.empty()) name1 = "Player 1";
+
+        cout << "Enter Player 2 name (O): ";
+        getline(cin, name2);
+        if (name2.empty()) name2 = "Player 2";
+
+        player1 = new HumanPlayer(name1, 'X');
+        player2 = new HumanPlayer(name2, 'O');
+        currentPlayer = player1;
+        winner = nullptr;
+    }
+    void setupPvC(Difficulty difficulty) {
+        deletePlayers();
+        string name1;
+
+        cout << "Enter your name (X): ";
+        getline(cin, name1);
+        if (name1.empty()) name1 = "Player 1";
+
+        player1 = new HumanPlayer(name1, 'X');
+        player2 = new AIPlayer("Computer", 'O', difficulty);
+        currentPlayer = player1;
+        winner = nullptr;
+    }
+    void showMenu() {
+        while (!exitRequested) {
+            cout << "\n=== Tic-Tac-Toe ===\n"
+                << "1. Player vs Player\n"
+                << "2. Player vs Computer (Easy)\n"
+                << "3. Player vs Computer (Hard)\n"
+                << "4. Exit\n"
+                << "Choose an option (1-4): ";
+
+            string line;
+            if (!getline(cin, line)) {
+                exitRequested = true;
+                return;
+            }
+
+            if (line == "1") {
+                setupPvP();
+                return;
+            }
+            else if (line == "2") {
+                setupPvC(EASY);
+                return;
+            }
+            else if (line == "3") {
+                setupPvC(HARD);
+                return;
+            }
+            else if (line == "4") {
+                exitRequested = true;
+                return;
+            }
+            else {
+                cout << "Invalid choice. Please select 1-4.\n";
+            }
+        }
     }
 
     void reset() {
         board.reset();
         winner = nullptr;
         currentPlayer = player1;
+    }
+
+    void playRound() {
+        reset();
+        board.display();
+
+        while (!exitRequested) {
+            AIPlayer* ai = dynamic_cast<AIPlayer*>(currentPlayer);
+            if (ai != nullptr) {
+                handleAIMove(ai);
+            }
+            else {
+                handleHumanMove(currentPlayer);
+            }
+            if (exitRequested) return;
+            board.display();
+            if (checkGameEnd()) {
+                displayResult();
+                return;
+            }
+            switchPlayer();
+        }
+    }
+
+public:
+    Game() : board(3), player1(nullptr), player2(nullptr),
+        currentPlayer(nullptr), winner(nullptr), exitRequested(false) {
+        srand(static_cast<unsigned int>(time(nullptr)));
+    }
+    Game(const Game&) = delete;
+    Game& operator=(const Game&) = delete;
+
+    ~Game() {
+        deletePlayers();
+    }
+    void start() {
+        while (!exitRequested) {
+            showMenu();
+            if (exitRequested) break;
+            bool playAgain = true;
+            while (playAgain && !exitRequested) {
+                playRound();
+                if (exitRequested) break;
+                while (true) {
+                    cout << "Play again? (y/n): ";
+                    string ans;
+                    if (!getline(cin, ans)) {
+                        exitRequested = true;
+                        break;
+                    }
+                    if (ans == "y" || ans == "Y") {
+                        playAgain = true;
+                        break;
+                    }
+                    else if (ans == "n" || ans == "N") {
+                        playAgain = false;
+                        break;
+                    }
+                    else {
+                        cout << "Please enter y or n.\n";
+                    }
+                }
+            }
+        }
+        cout << "Thanks for playing!\n";
     }
 };
 
