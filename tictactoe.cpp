@@ -117,13 +117,57 @@ private:
     Difficulty difficulty;
 
     int minimax(const Board& board, bool isMaximizing) const {
-        // TODO: recursive minimax on copies of the board
-        return 0;
+        int score = evaluateBoard(board);
+        if (score == 10 || score == -10) {
+            return score;
+        }
+        if (board.isFull()) {
+            return 0;
+        }
+
+        int n = board.getSize();
+        char opponentSymbol = (symbol == 'X') ? 'O' : 'X';
+
+        if (isMaximizing) {
+            int bestScore = -1000;
+            for (int r = 0; r < n; ++r) {
+                for (int c = 0; c < n; ++c) {
+                    if (board.isValidMove(r, c)) {
+                        Board nextBoard = board;
+                        nextBoard.makeMove(r, c, symbol);
+                        int currentScore = minimax(nextBoard, false);
+                        if (currentScore > bestScore) {
+                            bestScore = currentScore;
+                        }
+                    }
+                }
+            }
+            return bestScore;
+        } else {
+            int bestScore = 1000;
+            for (int r = 0; r < n; ++r) {
+                for (int c = 0; c < n; ++c) {
+                    if (board.isValidMove(r, c)) {
+                        Board nextBoard = board;
+                        nextBoard.makeMove(r, c, opponentSymbol);
+                        int currentScore = minimax(nextBoard, true);
+                        if (currentScore < bestScore) {
+                            bestScore = currentScore;
+                        }
+                    }
+                }
+            }
+            return bestScore;
+        }
     }
 
 public:
     AIPlayer(const string& name, char symbol, Difficulty difficulty)
         : Player(name, symbol), difficulty(difficulty) {
+    }
+
+    Difficulty getDifficulty() const {
+        return difficulty;
     }
 
     void setDifficulty(Difficulty newDifficulty) {
@@ -137,20 +181,59 @@ public:
     }
 
     void getRandomMove(const Board& board, int& row, int& col) const {
-        // TODO: collect empty cells, pick random one; (-1, -1) if full
-        row = -1;
-        col = -1;
+        vector<pair<int, int>> emptyCells;
+        int n = board.getSize();
+
+        for (int r = 0; r < n; ++r) {
+            for (int c = 0; c < n; ++c) {
+                if (board.isValidMove(r, c)) {
+                    emptyCells.push_back({r, c});
+                }
+            }
+        }
+
+        if (emptyCells.empty()) {
+            row = -1;
+            col = -1;
+            return;
+        }
+
+        int idx = rand() % emptyCells.size();
+        row = emptyCells[idx].first;
+        col = emptyCells[idx].second;
     }
 
     int evaluateBoard(const Board& board) const {
-        // TODO: +10 if AI wins, -10 if opponent wins, 0 otherwise
+        char opponentSymbol = (symbol == 'X') ? 'O' : 'X';
+        if (board.checkWin(symbol)) {
+            return 10;
+        }
+        if (board.checkWin(opponentSymbol)) {
+            return -10;
+        }
         return 0;
     }
 
     void getBestMove(Board& board, int& row, int& col) const {
-        // TODO: scan row-major, copy board, call minimax, use strict '>'
+        int bestScore = -1000;
         row = -1;
         col = -1;
+        int n = board.getSize();
+
+        for (int r = 0; r < n; ++r) {
+            for (int c = 0; c < n; ++c) {
+                if (board.isValidMove(r, c)) {
+                    Board nextBoard = board;
+                    nextBoard.makeMove(r, c, symbol);
+                    int score = minimax(nextBoard, false);
+                    if (score > bestScore) { // strict '>'
+                        bestScore = score;
+                        row = r;
+                        col = c;
+                    }
+                }
+            }
+        }
     }
 };
 
@@ -391,9 +474,181 @@ public:
 // 5. Main & Tests 
 // ==========================================
 #ifdef RUN_TESTS
+#include <cassert>
+
 int main() {
-    // TODO: add the 14 verification tests 
-    cout << "Tests not implemented yet." << endl;
+    srand(static_cast<unsigned int>(time(nullptr)));
+    cout << "Running 14 verification tests...\n";
+
+    // Test 1: Board initial state is empty & not full
+    {
+        Board b(3);
+        assert(b.getSize() == 3);
+        assert(!b.isFull());
+        assert(b.isValidMove(0, 0));
+        cout << "[PASS] Test 1: Board initialization\n";
+    }
+
+    // Test 2: Board makeMove & invalid/occupied move
+    {
+        Board b(3);
+        assert(b.makeMove(1, 1, 'X'));
+        assert(!b.isValidMove(1, 1));
+        assert(!b.makeMove(1, 1, 'O'));
+        assert(!b.isValidMove(-1, 0));
+        assert(!b.isValidMove(3, 3));
+        cout << "[PASS] Test 2: Move validation & bounds\n";
+    }
+
+    // Test 3: Board getCell out of range
+    {
+        Board b(3);
+        b.makeMove(0, 2, 'O');
+        assert(b.getCell(0, 2) == 'O');
+        assert(b.getCell(5, 5) == ' ');
+        cout << "[PASS] Test 3: Board getCell\n";
+    }
+
+    // Test 4: Win detection (Row)
+    {
+        Board b(3);
+        b.makeMove(0, 0, 'X');
+        b.makeMove(0, 1, 'X');
+        b.makeMove(0, 2, 'X');
+        assert(b.checkWin('X'));
+        assert(!b.checkWin('O'));
+        cout << "[PASS] Test 4: Row win detection\n";
+    }
+
+    // Test 5: Win detection (Column)
+    {
+        Board b(3);
+        b.makeMove(0, 1, 'O');
+        b.makeMove(1, 1, 'O');
+        b.makeMove(2, 1, 'O');
+        assert(b.checkWin('O'));
+        cout << "[PASS] Test 5: Column win detection\n";
+    }
+
+    // Test 6: Win detection (Diagonals)
+    {
+        Board b(3);
+        b.makeMove(0, 0, 'X');
+        b.makeMove(1, 1, 'X');
+        b.makeMove(2, 2, 'X');
+        assert(b.checkWin('X'));
+        b.reset();
+        b.makeMove(0, 2, 'O');
+        b.makeMove(1, 1, 'O');
+        b.makeMove(2, 0, 'O');
+        assert(b.checkWin('O'));
+        cout << "[PASS] Test 6: Diagonal win detection\n";
+    }
+
+    // Test 7: Full board & draw detection
+    {
+        Board b(3);
+        char moves[3][3] = {
+            {'X', 'O', 'X'},
+            {'X', 'O', 'O'},
+            {'O', 'X', 'X'}
+        };
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c)
+                b.makeMove(r, c, moves[r][c]);
+        assert(b.isFull());
+        assert(!b.checkWin('X') && !b.checkWin('O'));
+        cout << "[PASS] Test 7: Full board & draw\n";
+    }
+
+    // Test 8: Board reset
+    {
+        Board b(3);
+        b.makeMove(0, 0, 'X');
+        b.reset();
+        assert(b.getCell(0, 0) == ' ');
+        assert(!b.isFull());
+        cout << "[PASS] Test 8: Board reset\n";
+    }
+
+    // Test 9: AIPlayer getDifficulty & setDifficulty
+    {
+        AIPlayer ai("Bot", 'O', EASY);
+        assert(ai.getDifficulty() == EASY);
+        ai.setDifficulty(HARD);
+        assert(ai.getDifficulty() == HARD);
+        cout << "[PASS] Test 9: AIPlayer difficulty getter/setter\n";
+    }
+
+    // Test 10: AIPlayer getRandomMove on non-full board
+    {
+        Board b(3);
+        AIPlayer ai("Bot", 'O', EASY);
+        int r = -1, c = -1;
+        ai.getRandomMove(b, r, c);
+        assert(r >= 0 && r < 3 && c >= 0 && c < 3);
+        assert(b.isValidMove(r, c));
+        cout << "[PASS] Test 10: AI getRandomMove valid cell\n";
+    }
+
+    // Test 11: AIPlayer getRandomMove on full board returns (-1, -1)
+    {
+        Board b(3);
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c)
+                b.makeMove(r, c, 'X');
+        AIPlayer ai("Bot", 'O', EASY);
+        int r = 0, c = 0;
+        ai.getRandomMove(b, r, c);
+        assert(r == -1 && c == -1);
+        cout << "[PASS] Test 11: AI getRandomMove full board\n";
+    }
+
+    // Test 12: AIPlayer evaluateBoard (+10, -10, 0)
+    {
+        Board b(3);
+        AIPlayer ai("Bot", 'O', HARD);
+        assert(ai.evaluateBoard(b) == 0);
+        b.makeMove(0, 0, 'O');
+        b.makeMove(0, 1, 'O');
+        b.makeMove(0, 2, 'O');
+        assert(ai.evaluateBoard(b) == 10);
+        b.reset();
+        b.makeMove(1, 0, 'X');
+        b.makeMove(1, 1, 'X');
+        b.makeMove(1, 2, 'X');
+        assert(ai.evaluateBoard(b) == -10);
+        cout << "[PASS] Test 12: AI evaluateBoard\n";
+    }
+
+    // Test 13: AIPlayer getBestMove takes immediate win
+    {
+        Board b(3);
+        b.makeMove(0, 0, 'O');
+        b.makeMove(0, 1, 'O');
+        b.makeMove(1, 0, 'X');
+        b.makeMove(1, 1, 'X');
+        AIPlayer ai("Bot", 'O', HARD);
+        int r = -1, c = -1;
+        ai.getBestMove(b, r, c);
+        assert(r == 0 && c == 2);
+        cout << "[PASS] Test 13: AI getBestMove wins\n";
+    }
+
+    // Test 14: AIPlayer getBestMove blocks opponent win
+    {
+        Board b(3);
+        b.makeMove(0, 0, 'X');
+        b.makeMove(0, 1, 'X');
+        b.makeMove(2, 2, 'O');
+        AIPlayer ai("Bot", 'O', HARD);
+        int r = -1, c = -1;
+        ai.getBestMove(b, r, c);
+        assert(r == 0 && c == 2);
+        cout << "[PASS] Test 14: AI getBestMove blocks\n";
+    }
+
+    cout << "All 14 tests passed successfully!\n";
     return 0;
 }
 #else
