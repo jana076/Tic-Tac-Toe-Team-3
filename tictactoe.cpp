@@ -21,42 +21,141 @@ public:
     Board(int size = 3) : grid(size, vector<char>(size, ' ')), size(size) {}
 
     void display() const {
-        // TODO: print board with 1-based row & col headers and borders
+        cout << "   ";
+    for (int c = 0; c < size; ++c) {
+        cout << c + 1 << "   ";
     }
+    cout << '\n';
+    for (int r = 0; r < size; ++r) {
+        cout << r + 1 << "  ";
+
+        for (int c = 0; c < size; ++c) {
+            cout << grid[r][c];
+
+            if (c < size - 1) {
+                cout << " | ";
+            }
+        }
+        cout << '\n';
+        if (r < size - 1) {
+            cout << "   ";
+            for (int c = 0; c < size; ++c) {
+                cout << "---";
+                if (c < size - 1) {
+                    cout << "+";
+                }
+            }
+            cout << '\n';
+        }
+    }
+}
+
 
     bool isValidMove(int row, int col) const {
-        // TODO: check bounds first, then check if cell is ' '
+        if (row < 0 || row >= size || col < 0 || col >= size) {
         return false;
+    }   
+     return grid[row][col] == ' ';
     }
+
+
 
     bool makeMove(int row, int col, char symbol) {
-        // TODO: reuse isValidMove(), place symbol, return true
+        if (!isValidMove(row, col)) {
         return false;
     }
 
+    grid[row][col] = symbol;
+    return true;
+}
     bool checkWin(char symbol) const {
-        // TODO: check rows, cols, both diagonals (ignore if symbol == ' ')
+       if (symbol == ' ') {
         return false;
     }
+    for (int r = 0; r < size; ++r) {
+        bool rowWin = true;
+
+        for (int c = 0; c < size; ++c) {
+            if (grid[r][c] != symbol) {
+                rowWin = false;
+                break;
+            }
+        }
+        if (rowWin) {
+            return true;
+        }
+    }
+     for (int c = 0; c < size; ++c) {
+        bool colWin = true;
+
+        for (int r = 0; r < size; ++r) {
+            if (grid[r][c] != symbol) {
+                colWin = false;
+                break;
+            }
+        }
+
+        if (colWin) {
+            return true;
+        }
+    }
+bool mainDiagonalWin = true;
+
+    for (int i = 0; i < size; ++i) {
+        if (grid[i][i] != symbol) {
+            mainDiagonalWin = false;
+            break;
+        }
+    }
+
+    if (mainDiagonalWin) {
+        return true;
+    }
+    bool otherDiagonalWin = true;
+
+    for (int i = 0; i < size; ++i) {
+        if (grid[i][size - 1 - i] != symbol) {
+            otherDiagonalWin = false;
+            break;
+        }
+    }
+
+    return otherDiagonalWin;
+}
 
     bool isFull() const {
-        // TODO: return true if no ' ' cells left
-        return false;
+        for (int r = 0; r < size; ++r) {
+        for (int c = 0; c < size; ++c) {
+            if (grid[r][c] == ' ') {
+                return false;
+            }
+        }
     }
 
+    return true;
+}
+    
     char getCell(int row, int col) const {
-        // TODO: return cell or ' ' if out of range
+        if (row < 0 || row >= size || col < 0 || col >= size) {
         return ' ';
     }
 
+    return grid[row][col];
+}
+
     void reset() {
-        // TODO: set all cells back to ' '
+        for (int r = 0; r < size; ++r) {
+        for (int c = 0; c < size; ++c) {
+            grid[r][c] = ' ';
+        }
     }
+}
+    
 
     int getSize() const {
-        return size;
-    }
-};
+        return size;}
+        
+    };
 
 // ==========================================
 // 2. Player & HumanPlayer 
